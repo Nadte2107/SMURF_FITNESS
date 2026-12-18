@@ -27,6 +27,7 @@ class Visitor:
     manager: WorkoutManager = field(default_factory=WorkoutManager)
     lock: Any = field(default_factory=threading.RLock)
     detectors: dict = field(default_factory=dict)
+    received: dict = field(default_factory=dict)
     seen: float = field(default_factory=time.monotonic)
 
     def detector(self, key):
@@ -80,8 +81,39 @@ class LandmarkFrame(BaseModel):
     height: int
 
 
+class TimedFrame(LandmarkFrame):
+    seq: int
+    time_ms: float
+
+
+class LandmarkBatch(BaseModel):
+    stream_id: str
+    frames: list[TimedFrame]
+
+
+@app.post("/api/landmarks-batch")
+def landmarks_batch(batch: LandmarkBatch, sid: str, mode: str = "workout"):
+    import math
+    if not batch.stream_id or len(batch.stream_id) > 80 or not 1 <= len(batch.frames) <= 60:
+        raise HTTPException(400, "Lô tư thế không hợp lệ.")
+    if any(f.seq < 1 or not math.isfinite(f.time_ms) for f in batch.frames):
+        raise HTTPException(400, "Thời gian khung không hợp lệ.")
+    if any(b.seq <= a.seq or b.time_ms < a.time_ms for a, b in zip(batch.frames, batch.frames[1:])):
+        raise HTTPException(400, "Thứ tự khung không hợp lệ.")
+    item = visitor(sid)
+    with item.lock:
+        last = item.received.get(batch.stream_id, 0)
+        for frame in batch.frames:
+            if frame.seq <= last:
+                continue
+            result = landmarks_frame(frame, sid, mode, frame.time_ms / 1000)
+            last = frame.seq
+            item.received[batch.stream_id] = last
+        return {"status": item.manager.get_competition_state() if mode == "competition" else item.manager.get_status()}
+
+
 @app.post("/api/landmarks")
-def landmarks_frame(frame: LandmarkFrame, sid: str, mode: str = "workout"):
+def landmarks_frame(frame: LandmarkFrame, sid: str, mode: str = "workout", frame_time=None):
     count = 2 if mode == "competition" else 1
     if (mode not in ("workout", "competition") or len(frame.poses) != count
             or not 1 <= frame.width <= 4096 or not 1 <= frame.height <= 4096):
@@ -110,7 +142,7 @@ def landmarks_frame(frame: LandmarkFrame, sid: str, mode: str = "workout"):
                 elif not match["finished"]:
                     match["results"][index]["valid"] = bool(pose)
         else:
-            manager._feed(poses[0])
+            manager._feed(poses[0], frame_time=frame_time)
         manager._camera_status = "running"
         manager._camera_error = None
         manager._fps = 10.0

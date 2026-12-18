@@ -8,6 +8,7 @@
   const modelUrl = new URL('models/pose_landmarker_lite.task', document.currentScript.src).href;
   let cameraActive = false;
   let cachedStatus = null, cachedMode = null;
+  let beforeControl = async () => {}, afterControl = () => {};
   let viewReady = Promise.resolve();
   const sidKey = 'smurfRemoteSession';
   let sid = sessionStorage.getItem(sidKey);
@@ -28,7 +29,12 @@
         return Promise.resolve(new Response(JSON.stringify(cachedStatus), {headers:{'Content-Type':'application/json'}}));
       }
       if (!base) return Promise.reject(Error('Chưa cấu hình địa chỉ máy chủ camera.'));
-      const response = viewReady.then(() => nativeFetch(apiUrl(input), options));
+      const control = /^\/api\/(session\/(start|pause|resume|stop)|competition\/(start|stop))$/.test(input);
+      const response = viewReady.then(async () => {
+        if (control) await beforeControl(input);
+        try { return await nativeFetch(apiUrl(input), options); }
+        finally { if (control) afterControl(); }
+      });
       if (input === '/api/state' || input === '/api/competition/state') {
         return response.then(async r => {
           if (!r.ok || cameraActive) return r;
@@ -76,24 +82,42 @@
     const capture = document.createElement('canvas');
     const captureContext = capture.getContext('2d');
     let stream, running = false, poses = [], timer = 0, worker, controller;
-    let poseWorker, frameHandle, syncTimer, latest, syncing = false, lastVideoTime = -1;
-    const sync = async () => {
+    let poseWorker, frameHandle, syncTimer, syncing = false, lastVideoTime = -1;
+    let pending = [], sequence = 0, blocked = false, lastSample = -Infinity, inFlight = Promise.resolve();
+    const streamId = crypto.randomUUID();
+    beforeControl = async action => {
+      blocked=true; clearTimeout(syncTimer); syncTimer=0;
+      await inFlight;
+      if (!action.endsWith('/start')) {
+        while (pending.length) {
+          const first=pending[0].seq;
+          await sync(true);
+          if (pending.length && pending[0].seq===first) break;
+        }
+      }
+      pending=[];
+    };
+    afterControl = () => { blocked=false; cachedStatus=null; };
+    const sync = async (force=false) => {
       syncTimer=0;
-      if (!running || !latest || syncing) return;
+      if (!running || !pending.length || syncing || (blocked && !force)) return;
       syncing = true;
-      const snapshot = latest;
-      latest = null;
+      const batch = pending.slice(0,60);
+      inFlight = (async () => {
       try {
-        const response = await window.fetch('/api/landmarks?mode='+mode, {
-          method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(snapshot),
+        const response = await window.fetch('/api/landmarks-batch?mode='+mode, {
+          method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({stream_id:streamId, frames:batch}),
           signal:controller.signal
         });
         if (!response.ok) throw Error('Không đồng bộ được tư thế.');
         const result=await response.json();
+        pending=pending.filter(frame=>frame.seq > batch[batch.length-1].seq);
         cachedStatus=result.status; cachedMode=mode; cameraActive=true;
         if (startButton) startButton.disabled=false;
       } catch (_) { cameraActive=false; if (startButton) startButton.disabled=true; }
-      finally { syncing=false; if(running) syncTimer=setTimeout(sync,100); }
+      finally { syncing=false; if(running && !blocked) syncTimer=setTimeout(()=>sync(),100); }
+      })();
+      return inFlight;
     };
     const schedulePose = () => {
       if (!running) return;
@@ -129,7 +153,13 @@
           if (data.type==='pose') {
             poses=data.poses.map(points=>points.map(([x,y,z,v])=>[x,y,v]));
             draw();
-            latest={poses:data.poses,width:data.width,height:data.height};
+            const capturedAt=performance.now();
+            if (!blocked && capturedAt-lastSample >= 80) {
+              lastSample=capturedAt;
+              pending.push({seq:++sequence,time_ms:capturedAt,poses:data.poses,width:data.width,height:data.height});
+              // Bound memory during prolonged disconnection.
+              if (pending.length > 600) pending.shift();
+            }
             if (!syncing && !syncTimer) sync();
             schedulePose();
           }

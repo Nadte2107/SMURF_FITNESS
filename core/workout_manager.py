@@ -597,7 +597,7 @@ class WorkoutManager:
             self.import_errors[exercise] = f"{type(e).__name__}: {e}"
         return FALLBACKS.get(exercise, _FallbackUnavailable)(), "fallback"
 
-    def _feed(self, landmarks) -> None:
+    def _feed(self, landmarks, frame_time=None) -> None:
         """Đưa landmarks của 1 khung vào bộ đếm của buổi tập đang chạy."""
         with self._lock:
             self._person = bool(landmarks)
@@ -609,12 +609,13 @@ class WorkoutManager:
                 s.result = _normalize(s.counter.update(landmarks or []), s.result, s.exercise)
                 now = time.monotonic()
                 if s.exercise == "plank":
+                    frame_now = now if frame_time is None else frame_time
                     holding = s.result["valid"] and s.result["state"] == "HOLDING"
                     if holding and s.was_holding and s.last_frame_at is not None:
-                        frame_gap = now - s.last_frame_at
+                        frame_gap = frame_now - s.last_frame_at
                         if 0 <= frame_gap <= .5:
                             s.verified_seconds += frame_gap
-                    s.was_holding, s.last_frame_at = holding, now
+                    s.was_holding, s.last_frame_at = holding, frame_now
                     s.result["reps"] = int(s.verified_seconds)
                 elif s.result["valid"] and s.result["reps"] > previous_reps:
                     # Chỉ ghi thời gian có chuyển động được xác nhận, không cộng lúc đứng yên.
