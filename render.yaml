@@ -1,0 +1,6 @@
+services:
+  - type: web
+    name: smurf-fitness-api
+    runtime: docker
+    plan: free
+    healthCheckPath: /

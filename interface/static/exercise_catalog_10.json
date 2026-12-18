@@ -1,0 +1,367 @@
+{
+  "version": 1,
+  "equipment": "bodyweight",
+  "exercises": [
+    {
+      "id": "squat",
+      "name": "Squat",
+      "primaryFocus": [
+        "legs"
+      ],
+      "secondaryFocus": [
+        "core"
+      ],
+      "focusTags": [
+        "legs",
+        "full_body"
+      ],
+      "goals": [
+        "strength",
+        "endurance",
+        "maintenance"
+      ],
+      "minLevel": 1,
+      "movementType": "lower_body_strength",
+      "impact": "medium",
+      "loadsRegions": [
+        "knees",
+        "ankles",
+        "lower_back",
+        "hips",
+        "legs",
+        "core"
+      ],
+      "description": "Động tác ngồi xuống và đứng lên có kiểm soát, tập trung vào nhóm cơ chân.",
+      "techniqueCues": [
+        "Giữ bàn chân ổn định trên sàn.",
+        "Hạ người trong phạm vi kiểm soát được.",
+        "Giữ thân người ổn định, không cố xuống quá sâu."
+      ]
+    },
+    {
+      "id": "jumping_jack",
+      "name": "Jumping Jack",
+      "primaryFocus": [
+        "full_body"
+      ],
+      "secondaryFocus": [
+        "legs",
+        "shoulders",
+        "core"
+      ],
+      "focusTags": [
+        "full_body",
+        "legs",
+        "shoulders"
+      ],
+      "goals": [
+        "endurance",
+        "maintenance"
+      ],
+      "minLevel": 1,
+      "movementType": "cardio",
+      "impact": "high",
+      "loadsRegions": [
+        "ankles",
+        "knees",
+        "shoulders",
+        "arms",
+        "legs",
+        "core",
+        "hips"
+      ],
+      "description": "Động tác phối hợp tay và chân theo nhịp, thiên về vận động tim mạch.",
+      "techniqueCues": [
+        "Chọn nhịp độ có thể kiểm soát.",
+        "Tiếp đất nhẹ và giữ khoảng trống xung quanh.",
+        "Dừng lại nếu xuất hiện đau hoặc mất thăng bằng."
+      ]
+    },
+    {
+      "id": "plank",
+      "name": "Plank",
+      "primaryFocus": [
+        "core"
+      ],
+      "secondaryFocus": [
+        "shoulders",
+        "arms"
+      ],
+      "focusTags": [
+        "core",
+        "shoulders",
+        "arms"
+      ],
+      "goals": [
+        "strength",
+        "maintenance"
+      ],
+      "minLevel": 1,
+      "movementType": "core_stability",
+      "impact": "low",
+      "loadsRegions": [
+        "wrists",
+        "shoulders",
+        "lower_back",
+        "core",
+        "arms",
+        "elbows"
+      ],
+      "description": "Giữ thân người ổn định trong một tư thế tĩnh.",
+      "techniqueCues": [
+        "Giữ đầu, thân và hông trên một đường thẳng tương đối.",
+        "Không võng lưng hoặc nâng hông quá cao.",
+        "Kết thúc hiệp khi không còn giữ được tư thế ổn định."
+      ]
+    },
+    {
+      "id": "high_knees",
+      "name": "High Knees",
+      "primaryFocus": [
+        "legs"
+      ],
+      "secondaryFocus": [
+        "core"
+      ],
+      "focusTags": [
+        "legs",
+        "core",
+        "full_body"
+      ],
+      "goals": [
+        "endurance",
+        "maintenance"
+      ],
+      "minLevel": 2,
+      "movementType": "cardio",
+      "impact": "high",
+      "loadsRegions": [
+        "knees",
+        "ankles",
+        "lower_back",
+        "hips",
+        "legs",
+        "core"
+      ],
+      "description": "Di chuyển tại chỗ bằng cách nâng luân phiên đầu gối, thiên về sức bền.",
+      "techniqueCues": [
+        "Bắt đầu với nhịp vừa phải.",
+        "Giữ thân người ổn định và tiếp đất có kiểm soát.",
+        "Không cố nâng gối cao hơn khả năng kiểm soát."
+      ]
+    },
+    {
+      "id": "push_up",
+      "name": "Push up",
+      "primaryFocus": [
+        "chest",
+        "arms"
+      ],
+      "secondaryFocus": [
+        "shoulders",
+        "core"
+      ],
+      "focusTags": [
+        "chest",
+        "arms",
+        "shoulders",
+        "core",
+        "full_body"
+      ],
+      "goals": [
+        "strength",
+        "maintenance"
+      ],
+      "minLevel": 1,
+      "movementType": "upper_body_strength",
+      "impact": "medium",
+      "loadsRegions": [
+        "wrists",
+        "shoulders",
+        "lower_back",
+        "chest",
+        "arms",
+        "core",
+        "elbows"
+      ],
+      "description": "Động tác đẩy thân người, tập trung vào ngực và cánh tay.",
+      "techniqueCues": [
+        "Giữ thân người ổn định trong suốt động tác.",
+        "Hạ người có kiểm soát, không thả rơi thân người.",
+        "Dừng nếu cổ tay hoặc vai xuất hiện đau."
+      ]
+    },
+    {
+      "id": "leg_raise",
+      "name": "Leg raise",
+      "primaryFocus": [
+        "core"
+      ],
+      "secondaryFocus": [
+        "legs"
+      ],
+      "focusTags": [
+        "core",
+        "legs"
+      ],
+      "goals": [
+        "strength",
+        "maintenance"
+      ],
+      "minLevel": 2,
+      "movementType": "core_strength",
+      "impact": "low",
+      "loadsRegions": [
+        "lower_back",
+        "core",
+        "legs",
+        "hips"
+      ],
+      "description": "Động tác nâng chân có kiểm soát, yêu cầu ổn định vùng thân giữa.",
+      "techniqueCues": [
+        "Di chuyển chậm và tránh dùng quán tính.",
+        "Giữ vùng lưng dưới trong tư thế kiểm soát được.",
+        "Giảm biên độ hoặc dừng nếu lưng dưới khó chịu."
+      ]
+    },
+    {
+      "id": "stand_side_leg_raises",
+      "name": "Stand Side Leg Raises",
+      "primaryFocus": [
+        "legs"
+      ],
+      "secondaryFocus": [
+        "core"
+      ],
+      "focusTags": [
+        "legs"
+      ],
+      "goals": [
+        "strength",
+        "maintenance"
+      ],
+      "minLevel": 1,
+      "movementType": "lower_body_accessory",
+      "impact": "low",
+      "loadsRegions": [
+        "ankles",
+        "knees",
+        "hips",
+        "legs",
+        "core"
+      ],
+      "description": "Động tác đứng nâng chân sang bên, tập trung vào nhóm cơ vùng hông và chân.",
+      "techniqueCues": [
+        "Giữ thân người thẳng, tránh nghiêng người quá mức.",
+        "Nâng chân sang bên trong biên độ có kiểm soát.",
+        "Không vung chân để lấy đà."
+      ]
+    },
+    {
+      "id": "single_leg_rdl",
+      "name": "Single-Leg Romanian Deadlift",
+      "primaryFocus": [
+        "legs"
+      ],
+      "secondaryFocus": [
+        "core"
+      ],
+      "focusTags": [
+        "legs",
+        "core"
+      ],
+      "goals": [
+        "strength",
+        "maintenance"
+      ],
+      "minLevel": 3,
+      "movementType": "balance_strength",
+      "impact": "medium",
+      "loadsRegions": [
+        "ankles",
+        "knees",
+        "lower_back",
+        "hips",
+        "legs",
+        "core"
+      ],
+      "description": "Động tác gập hông trên một chân, yêu cầu khả năng giữ thăng bằng và kiểm soát thân người.",
+      "techniqueCues": [
+        "Giữ lưng ở vị trí trung tính và gập từ khớp hông.",
+        "Giữ hông ổn định, tránh xoay người.",
+        "Chỉ thực hiện trong biên độ vẫn giữ được thăng bằng."
+      ]
+    },
+    {
+      "id": "skater_squat",
+      "name": "Skater Squat",
+      "primaryFocus": [
+        "legs"
+      ],
+      "secondaryFocus": [
+        "core"
+      ],
+      "focusTags": [
+        "legs",
+        "core"
+      ],
+      "goals": [
+        "strength",
+        "maintenance"
+      ],
+      "minLevel": 4,
+      "movementType": "unilateral_strength",
+      "impact": "medium",
+      "loadsRegions": [
+        "knees",
+        "ankles",
+        "lower_back",
+        "hips",
+        "legs",
+        "core"
+      ],
+      "description": "Biến thể squat một chân có yêu cầu cao về sức mạnh và khả năng kiểm soát thăng bằng.",
+      "techniqueCues": [
+        "Thực hiện chậm, không lao người xuống.",
+        "Giữ đầu gối và bàn chân trong hướng chuyển động có kiểm soát.",
+        "Chỉ dùng khi đã có nền tảng kỹ thuật phù hợp."
+      ]
+    },
+    {
+      "id": "reverse_lunge",
+      "name": "Reverse Lunge",
+      "primaryFocus": [
+        "legs"
+      ],
+      "secondaryFocus": [
+        "core"
+      ],
+      "focusTags": [
+        "legs",
+        "core",
+        "full_body"
+      ],
+      "goals": [
+        "strength",
+        "maintenance"
+      ],
+      "minLevel": 2,
+      "movementType": "unilateral_strength",
+      "impact": "medium",
+      "loadsRegions": [
+        "knees",
+        "ankles",
+        "lower_back",
+        "hips",
+        "legs",
+        "core"
+      ],
+      "description": "Động tác bước một chân về phía sau rồi trở lại tư thế đứng, tập trung vào chân và khả năng ổn định.",
+      "techniqueCues": [
+        "Bước về sau với khoảng cách có thể kiểm soát.",
+        "Giữ thân người ổn định và di chuyển có kiểm soát.",
+        "Không cố tăng độ sâu nếu mất thăng bằng hoặc khó chịu."
+      ]
+    }
+  ]
+}
