@@ -4,7 +4,10 @@
   const base = (config.backend || '').replace(/\/$/, '');
   const nativeFetch = window.fetch.bind(window);
   const workerUrl = new URL('frame-worker.js', document.currentScript.src).href;
+  const poseWorkerUrl = new URL('pose-worker.js', document.currentScript.src).href;
+  const modelUrl = new URL('models/pose_landmarker_lite.task', document.currentScript.src).href;
   let cameraActive = false;
+  let cachedStatus = null, cachedMode = null;
   let viewReady = Promise.resolve();
   const sidKey = 'smurfRemoteSession';
   let sid = sessionStorage.getItem(sidKey);
@@ -19,6 +22,11 @@
   };
   window.fetch = (input, options) => {
     if (typeof input === 'string' && input.startsWith('/api/')) {
+      if (cameraActive && cachedStatus &&
+          ((input === '/api/state' && cachedMode === 'workout') ||
+           (input === '/api/competition/state' && cachedMode === 'competition'))) {
+        return Promise.resolve(new Response(JSON.stringify(cachedStatus), {headers:{'Content-Type':'application/json'}}));
+      }
       if (!base) return Promise.reject(Error('Chưa cấu hình địa chỉ máy chủ camera.'));
       const response = viewReady.then(() => nativeFetch(apiUrl(input), options));
       if (input === '/api/state' || input === '/api/competition/state') {
@@ -49,7 +57,7 @@
     overlay.style.cssText = 'position:absolute;inset:0;z-index:25;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;text-align:center;background:rgba(0,0,0,.8);color:white';
     const notice = document.createElement('p');
     notice.textContent = base
-      ? 'Khi bật camera, hình ảnh được gửi đến máy chủ để nhận diện động tác trong phiên tập.'
+      ? 'Camera ưu tiên nhận diện trên thiết bị và gửi tọa độ khớp để đồng bộ. Nếu không tương thích, ảnh sẽ được gửi đến máy chủ.'
       : 'Chưa cấu hình máy chủ camera cho bản trực tuyến.';
     const button = document.createElement('button');
     button.type = 'button';
@@ -68,6 +76,67 @@
     const capture = document.createElement('canvas');
     const captureContext = capture.getContext('2d');
     let stream, running = false, poses = [], timer = 0, worker, controller;
+    let poseWorker, frameHandle, syncTimer, latest, syncing = false, lastVideoTime = -1;
+    const sync = async () => {
+      syncTimer=0;
+      if (!running || !latest || syncing) return;
+      syncing = true;
+      const snapshot = latest;
+      latest = null;
+      try {
+        const response = await window.fetch('/api/landmarks?mode='+mode, {
+          method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(snapshot),
+          signal:controller.signal
+        });
+        if (!response.ok) throw Error('Không đồng bộ được tư thế.');
+        const result=await response.json();
+        cachedStatus=result.status; cachedMode=mode; cameraActive=true;
+        if (startButton) startButton.disabled=false;
+      } catch (_) { cameraActive=false; if (startButton) startButton.disabled=true; }
+      finally { syncing=false; if(running) syncTimer=setTimeout(sync,100); }
+    };
+    const schedulePose = () => {
+      if (!running) return;
+      frameHandle=requestAnimationFrame(async () => {
+        if (!running) return;
+        if (video.readyState < 2 || video.currentTime === lastVideoTime) { schedulePose(); return; }
+        lastVideoTime=video.currentTime;
+        try {
+          const bitmap=await createImageBitmap(video);
+          if (!running || !poseWorker) { bitmap.close(); return; }
+          poseWorker.postMessage({type:'frame',bitmap},[bitmap]);
+        } catch (_) { useRemote(); }
+      });
+    };
+    const useRemote = () => {
+      if (poseWorker) { poseWorker.terminate(); poseWorker=null; }
+      if (!running) return;
+      if (typeof OffscreenCanvas !== 'undefined' && typeof createImageBitmap === 'function') {
+        try { worker=new Worker(workerUrl); } catch (_) { worker=null; }
+      }
+      send();
+    };
+    const startLocal = () => {
+      if (typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined' || typeof createImageBitmap !== 'function') { useRemote(); return; }
+      try {
+        poseWorker=new Worker(poseWorkerUrl);
+        const initTimeout=setTimeout(useRemote,20000);
+        poseWorker.onerror=() => { clearTimeout(initTimeout); useRemote(); };
+        poseWorker.onmessage=({data}) => {
+          if (!running) return;
+          if (data.type==='error') { clearTimeout(initTimeout); useRemote(); return; }
+          if (data.type==='ready') { clearTimeout(initTimeout); overlay.style.display='none'; schedulePose(); return; }
+          if (data.type==='pose') {
+            poses=data.poses.map(points=>points.map(([x,y,z,v])=>[x,y,v]));
+            draw();
+            latest={poses:data.poses,width:data.width,height:data.height};
+            if (!syncing && !syncTimer) sync();
+            schedulePose();
+          }
+        };
+        poseWorker.postMessage({type:'init',mode,model:modelUrl});
+      } catch (_) { useRemote(); }
+    };
     const encode = async () => {
       const width = 480, height = Math.max(1, Math.round(width * video.videoHeight / video.videoWidth));
       if (worker) {
@@ -130,6 +199,9 @@
     };
     const stop = () => {
       running=false;cameraActive=false;clearTimeout(timer);
+      cachedStatus=null; cachedMode=null;
+      cancelAnimationFrame(frameHandle); clearTimeout(syncTimer);
+      if(poseWorker){poseWorker.terminate();poseWorker=null;}
       if(controller)controller.abort();
       if(worker){worker.terminate();worker=null;}
       if (startButton) startButton.disabled=true;
@@ -144,10 +216,8 @@
         video.srcObject=stream;await video.play();
         const ratio=(video.videoHeight||480)/(video.videoWidth||640);
         canvas.width=capture.width=640;canvas.height=capture.height=Math.min(720,Math.round(640*ratio));
-        if (typeof OffscreenCanvas !== 'undefined' && typeof createImageBitmap === 'function') {
-          try { worker=new Worker(workerUrl); } catch (_) { worker=null; }
-        }
-        running=true;overlay.style.display='none';send();
+        controller=new AbortController();
+        running=true;overlay.style.display='none';startLocal();
       } catch (_) {
         stop();notice.textContent='Không mở được camera. Hãy kiểm tra quyền camera của trình duyệt.';
         button.disabled=false;

@@ -74,6 +74,50 @@ class ExerciseRequest(BaseModel):
     exercise: str = "squat"
 
 
+class LandmarkFrame(BaseModel):
+    poses: list[list[list[float]]]
+    width: int
+    height: int
+
+
+@app.post("/api/landmarks")
+def landmarks_frame(frame: LandmarkFrame, sid: str, mode: str = "workout"):
+    count = 2 if mode == "competition" else 1
+    if (mode not in ("workout", "competition") or len(frame.poses) != count
+            or not 1 <= frame.width <= 4096 or not 1 <= frame.height <= 4096):
+        raise HTTPException(400, "Khung tư thế không hợp lệ.")
+    import math
+    for pose in frame.poses:
+        if len(pose) not in (0, 33) or any(
+            len(p) != 4 or not all(math.isfinite(v) for v in p) for p in pose
+        ):
+            raise HTTPException(400, "Tọa độ không hợp lệ.")
+    item = visitor(sid)
+    with item.lock:
+        width = frame.width // count
+        poses = [[{"id": i, "x": int(p[0] * width), "y": int(p[1] * frame.height),
+                   "z": p[2], "norm_x": p[0], "norm_y": p[1], "visibility": p[3]}
+                  for i, p in enumerate(pose)] for pose in frame.poses]
+        manager = item.manager
+        if mode == "competition":
+            prepare_match(manager)
+            manager.get_competition_state()
+            match = manager._competition
+            for index, pose in enumerate(poses):
+                if match["active"]:
+                    match["results"][index] = _normalize(
+                        match["counters"][index].update(pose), match["results"][index], match["exercise"])
+                elif not match["finished"]:
+                    match["results"][index]["valid"] = bool(pose)
+        else:
+            manager._feed(poses[0])
+        manager._camera_status = "running"
+        manager._camera_error = None
+        manager._fps = 10.0
+        status = manager.get_competition_state() if mode == "competition" else manager.get_status()
+    return {"status": status}
+
+
 def exercise_key(name):
     key = normalize_exercise(name)
     if not key:

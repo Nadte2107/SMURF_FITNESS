@@ -82,6 +82,9 @@ def main():
                     ignore=shutil.ignore_patterns("BestSwashed*", "*.py", "__pycache__"))
     shutil.copy2(ROOT / "deployment" / "remote-camera.js", output / "remote-camera.js")
     shutil.copy2(ROOT / "deployment" / "frame-worker.js", output / "frame-worker.js")
+    shutil.copy2(ROOT / "deployment" / "pose-worker.js", output / "pose-worker.js")
+    (output / "models").mkdir()
+    shutil.copy2(ROOT / "camera" / "pose_landmarker_lite.task", output / "models" / "pose_landmarker_lite.task")
     print(f"Pages export: {output}")
 
 
