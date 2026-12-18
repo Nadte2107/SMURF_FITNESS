@@ -81,6 +81,7 @@ def main():
     shutil.copytree(ROOT / "interface" / "static", output / "static",
                     ignore=shutil.ignore_patterns("BestSwashed*", "*.py", "__pycache__"))
     shutil.copy2(ROOT / "deployment" / "remote-camera.js", output / "remote-camera.js")
+    shutil.copy2(ROOT / "deployment" / "frame-worker.js", output / "frame-worker.js")
     print(f"Pages export: {output}")
 
 
