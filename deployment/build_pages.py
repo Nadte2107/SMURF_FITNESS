@@ -47,7 +47,7 @@ document.querySelectorAll('a[href*="/workout/"]').forEach(a=>a.addEventListener(
 }));
 </script></body>""", 1)
     config = json.dumps({"backend": backend.rstrip("/")}, ensure_ascii=True).replace("<", "\\u003c")
-    adapter = f'<script>window.SMURF_DEPLOY={config};</script><script src="{base}remote-camera.js"></script>'
+    adapter = f'<script>window.SMURF_DEPLOY={config};</script><script src="{base}local-counter.js"></script><script src="{base}remote-camera.js"></script>'
     return html.replace("</head>", adapter + "</head>", 1)
 
 
@@ -83,6 +83,7 @@ def main():
     shutil.copy2(ROOT / "deployment" / "remote-camera.js", output / "remote-camera.js")
     shutil.copy2(ROOT / "deployment" / "frame-worker.js", output / "frame-worker.js")
     shutil.copy2(ROOT / "deployment" / "pose-worker.js", output / "pose-worker.js")
+    shutil.copy2(ROOT / "deployment" / "local-counter.js", output / "local-counter.js")
     (output / "models").mkdir()
     shutil.copy2(ROOT / "camera" / "pose_landmarker_lite.task", output / "models" / "pose_landmarker_lite.task")
     print(f"Pages export: {output}")

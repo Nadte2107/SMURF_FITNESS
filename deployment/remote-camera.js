@@ -9,6 +9,7 @@
   let cameraActive = false;
   let cachedStatus = null, cachedMode = null;
   let beforeControl = async () => {}, afterControl = () => {};
+  let controlResult = () => {}, decorateStatus = s => s;
   let viewReady = Promise.resolve();
   const sidKey = 'smurfRemoteSession';
   let sid = sessionStorage.getItem(sidKey);
@@ -26,13 +27,17 @@
       if (cameraActive && cachedStatus &&
           ((input === '/api/state' && cachedMode === 'workout') ||
            (input === '/api/competition/state' && cachedMode === 'competition'))) {
-        return Promise.resolve(new Response(JSON.stringify(cachedStatus), {headers:{'Content-Type':'application/json'}}));
+        return Promise.resolve(new Response(JSON.stringify(decorateStatus({...cachedStatus})), {headers:{'Content-Type':'application/json'}}));
       }
       if (!base) return Promise.reject(Error('Chưa cấu hình địa chỉ máy chủ camera.'));
       const control = /^\/api\/(session\/(start|pause|resume|stop)|competition\/(start|stop))$/.test(input);
       const response = viewReady.then(async () => {
         if (control) await beforeControl(input);
-        try { return await nativeFetch(apiUrl(input), options); }
+        try {
+          const r=await nativeFetch(apiUrl(input), options);
+          if (control && r.ok) controlResult(input, options);
+          return r;
+        }
         finally { if (control) afterControl(); }
       });
       if (input === '/api/state' || input === '/api/competition/state') {
@@ -103,6 +108,32 @@
     let poseWorker, frameHandle, syncTimer, syncing = false, lastVideoTime = -1;
     let pending = [], sequence = 0, blocked = false, lastSample = -Infinity, inFlight = Promise.resolve();
     const streamId = crypto.randomUUID();
+    let localCounters=[], counting=false, localReady=false, matchEnd=Infinity;
+    controlResult = (action, options) => {
+      if (action.endsWith('/start')) {
+        let exercise=sessionStorage.getItem('smurfExercise')||'squat';
+        try { if(options?.body) exercise=JSON.parse(options.body).exercise||exercise; } catch (_) {}
+        localCounters=Array.from({length:mode==='competition'?2:1},()=>new window.SmurfCounter(exercise));
+        matchEnd=mode==='competition'?performance.now()+30000:Infinity;
+        counting=true;
+      } else if(action.endsWith('/pause') || action.endsWith('/stop')) counting=false;
+      else if(action.endsWith('/resume')) { counting=true; localCounters.forEach(c=>{c.last=null;}); }
+    };
+    decorateStatus = s => {
+      if (!localReady || !counting || !localCounters.length) return s;
+      if(mode==='competition') { if(s.active) s.players=localCounters.map(c=>c.reps); }
+      else { const c=localCounters[0]; s.reps=s.rep_count=s.count=c.reps; s.verified_seconds=c.seconds; }
+      return s;
+    };
+    const updateLocal = (data, time) => {
+      if (!counting || time>matchEnd) return;
+      localCounters.forEach((c,i)=>c.update(data.poses[i]||[],Math.floor(data.width/(mode==='competition'?2:1)),data.height,time));
+      if(mode==='competition') localCounters.forEach((c,i)=>{const el=document.getElementById('score-'+(i+1));if(el)el.textContent=c.reps;});
+      else {
+        const el=document.getElementById('workout-reps'), c=localCounters[0];
+        if(el) {const s=Math.floor(c.seconds);el.textContent=c.exercise==='plank'?String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'):c.reps;}
+      }
+    };
     beforeControl = async action => {
       blocked=true; clearTimeout(syncTimer); syncTimer=0;
       await inFlight;
@@ -151,6 +182,7 @@
       });
     };
     const useRemote = () => {
+      localReady=false; cachedStatus=null;
       if (poseWorker) { poseWorker.terminate(); poseWorker=null; }
       if (!running) return;
       if (typeof OffscreenCanvas !== 'undefined' && typeof createImageBitmap === 'function') {
@@ -167,13 +199,14 @@
         poseWorker.onmessage=({data}) => {
           if (!running) return;
           if (data.type==='error') { clearTimeout(initTimeout); useRemote(); return; }
-          if (data.type==='ready') { clearTimeout(initTimeout); overlay.style.display='none'; schedulePose(); return; }
+          if (data.type==='ready') { clearTimeout(initTimeout); localReady=true; overlay.style.display='none'; schedulePose(); return; }
           if (data.type==='pose') {
             poses=data.poses.map(points=>points.map(([x,y,z,v])=>[x,y,v]));
             draw();
             const capturedAt=performance.now();
             if (!blocked && capturedAt-lastSample >= 80) {
               lastSample=capturedAt;
+              updateLocal(data,capturedAt);
               pending.push({seq:++sequence,time_ms:capturedAt,poses:data.poses,width:data.width,height:data.height});
               // Bound memory during prolonged disconnection.
               if (pending.length > 600) pending.shift();
