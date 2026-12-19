@@ -78,7 +78,25 @@
     video.playsInline = true;
     video.muted = true;
     video.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform:scaleX(-1);background:#000';
-    host.replaceChildren(video, canvas, overlay);
+    let stageObserver;
+    if (mode === 'competition') {
+      const stage=document.createElement('div');
+      stage.style.cssText='position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);overflow:hidden';
+      const divider=document.createElement('div');
+      divider.setAttribute('aria-hidden','true');
+      divider.style.cssText='position:absolute;left:50%;top:0;bottom:0;width:3px;transform:translateX(-50%);background:linear-gradient(#00d2ff,#fff,#a3e635);pointer-events:none;z-index:2';
+      stage.append(video,canvas,divider);
+      host.replaceChildren(stage,overlay);
+      const resizeStage=()=>{
+        const ratio=(video.videoWidth||640)/(video.videoHeight||480);
+        const w=Math.min(host.clientWidth,host.clientHeight*ratio);
+        stage.style.width=w+'px'; stage.style.height=(w/ratio)+'px';
+      };
+      stageObserver=new ResizeObserver(resizeStage);
+      stageObserver.observe(host);
+      video.addEventListener('loadedmetadata',resizeStage);
+      resizeStage();
+    } else host.replaceChildren(video, canvas, overlay);
     const capture = document.createElement('canvas');
     const captureContext = capture.getContext('2d');
     let stream, running = false, poses = [], timer = 0, worker, controller;
@@ -229,6 +247,7 @@
     };
     const stop = () => {
       running=false;cameraActive=false;clearTimeout(timer);
+      if(stageObserver)stageObserver.disconnect();
       cachedStatus=null; cachedMode=null;
       cancelAnimationFrame(frameHandle); clearTimeout(syncTimer);
       if(poseWorker){poseWorker.terminate();poseWorker=null;}

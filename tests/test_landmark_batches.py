@@ -2,7 +2,8 @@ import math
 import unittest
 import uuid
 
-from deployment.remote_app import LandmarkBatch, landmarks_batch, start, ExerciseRequest, visitor
+from deployment.remote_app import (LandmarkBatch, landmarks_batch, start, ExerciseRequest,
+                                   visitor, match_start)
 
 
 def squat_pose(angle):
@@ -17,6 +18,17 @@ def squat_pose(angle):
 
 
 class BatchTests(unittest.TestCase):
+    def test_competition_counts_players_independently(self):
+        sid = str(uuid.uuid4())
+        match_start(ExerciseRequest(exercise="squat"), sid)
+        frames = []
+        for i, angle in enumerate([170] + [115, 90, 110, 165] * 5):
+            frames.append(dict(seq=i+1, time_ms=i*100, width=1280, height=480,
+                               poses=[squat_pose(angle), squat_pose(170)]))
+        landmarks_batch(LandmarkBatch(stream_id="match", frames=frames), sid, "competition")
+        results = visitor(sid).manager._competition["results"]
+        self.assertEqual([r["reps"] for r in results], [5, 0])
+
     def test_plank_uses_capture_time(self):
         sid = str(uuid.uuid4())
         start(ExerciseRequest(exercise="plank"), sid)
